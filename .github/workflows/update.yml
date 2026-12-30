@@ -1,0 +1,38 @@
+# The book is kept in https://github.com/uxarshi/portfolio, in the folder 99names-of-allah. Make changes there.
+# This puts it at https://99names-of-allah.github.io/ when it has changed: every hour, or at once when run by hand.
+name: Update
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 * * * *"
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: https://99names-of-allah.github.io/
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: uxarshi/portfolio
+          sparse-checkout: 99names-of-allah
+      - id: book
+        run: |
+          now=$(git rev-parse HEAD:99names-of-allah)
+          live=$(curl -sf "https://99names-of-allah.github.io/version.txt?$RANDOM" || true)
+          echo "$now" > 99names-of-allah/version.txt
+          [ "$now" = "$live" ] && echo "changed=no" >> "$GITHUB_OUTPUT" || echo "changed=yes" >> "$GITHUB_OUTPUT"
+      - if: steps.book.outputs.changed == 'yes'
+        uses: actions/configure-pages@v5
+      - if: steps.book.outputs.changed == 'yes'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: 99names-of-allah
+      - if: steps.book.outputs.changed == 'yes'
+        uses: actions/deploy-pages@v4
